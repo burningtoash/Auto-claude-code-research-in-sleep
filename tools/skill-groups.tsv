@@ -32,6 +32,7 @@ group	paper-visuals	配图与展示	插图、示意图、海报、幻灯片与�
 group	submission	投稿与基金	返修 rebuttal、重投 pipeline、基金申请书
 group	patent	专利	发明构建、权利要求、实施例到各国格式的专利流水线
 group	meta-utils	元工具与杂项	skill 语料自优化、通知、面试准备等
+group	cfd-core	流体仿真科研(CFD)	面向 WaterLily 二维/三维钝体绕流的确定性 V&V、跨机算力、流体期刊写作与每日汇报
 skill	arxiv	lit-search	-	arXiv 搜索/下载/入库
 skill	alphaxiv	lit-search	-	单篇论文快速解读(AlphaXiv 摘要)
 skill	deepxiv	lit-search	-	DeepXiv 渐进式论文阅读
@@ -120,3 +121,11 @@ skill	meta-optimize	meta-utils	-	skill 语料自优化提案
 skill	meta-apply	meta-utils	meta-optimize	落地已批准的语料补丁
 skill	feishu-notify	meta-utils	-	飞书通知
 skill	interview-cheatsheet	meta-utils	-	ML/LLM 面试速查手册生成
+skill	cfd-pipeline	cfd-core	cfd-lit-review,cfd-case-plan,cfd-vv-loop,cfd-batch-run,cfd-review-loop,cfd-paper-write,daily-report,research-wiki	CFD 端到端总编排(W1->人工闸门1->W1.5->人工闸门2->W2->W3)
+skill	cfd-lit-review	cfd-core	openalex,semantic-scholar,research-wiki,wiki-enrich	流体力学知识库优先检索(本地/可选Zotero/OpenAlex/S2/CrossRef)
+skill	cfd-case-plan	cfd-core	idea-creator,novelty-check,research-refine,research-review	CFD 物理假设、Benchmark 声明与 Case 矩阵规划(人工闸门1前)
+skill	cfd-vv-loop	cfd-core	web-debug-search	WaterLily 锁定模板与 G0-G5 确定性 V&V 门禁(冻结数值协议)
+skill	cfd-batch-run	cfd-core	-	断点续跑 Production Batch(本地CPU/CUDA/SSH/SLURM-PBS)
+skill	cfd-review-loop	cfd-core	research-review,experiment-audit,result-to-claim,kill-argument	CFD 物理机理质询与异家族审稿补算闭环(无W&B依赖)
+skill	cfd-paper-write	cfd-core	paper-plan,paper-figure,paper-claim-audit,citation-audit,citation-crosscheck,integrity-forensics	流体期刊(PoF/Elsevier)LaTeX 源码与多篇范文风格库写作
+skill	daily-report	cfd-core	-	纯Python无头生成严格1页16:9 PDF+PPTX+微信摘要日报

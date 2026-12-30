@@ -1,0 +1,38 @@
+# Declarative environment specification aligned with
+# skills/shared-references/compute-env-contract.md
+name: aris-cfd-waterlily
+base: "julia1.12 + python3.11+"
+system_pkgs:
+  - git
+  - openssh
+julia_project: cfd/env/julia
+julia_compat:
+  WaterLily: "1.13"
+  CUDA: "6.6"
+  ParametricBodies: "0.3"
+  BiotSavartBCs: "1.3"
+python_project: cfd/env/python
+pip_phases:
+  - ["numpy>=1.26", "scipy>=1.11", "pandas>=2.1", "pyyaml>=6.0"]
+  - ["matplotlib>=3.8", "reportlab>=4.0", "python-pptx>=1.0", "pymupdf>=1.24"]
+  - ["requests>=2.31", "openpyxl>=3.1", "pytest>=8.0"]
+env:
+  MPLBACKEND: "Agg"
+  OPENBLAS_NUM_THREADS: "1"
+  OMP_NUM_THREADS: "1"
+smoke:
+  import_names:
+    - numpy
+    - scipy
+    - matplotlib
+    - yaml
+    - reportlab
+    - pptx
+    - fitz
+  julia_tests:
+    - cmd: "julia --project=cfd/env/julia --startup-file=no -e 'using WaterLily; println(\"WITNESS WaterLily \", pkgversion(WaterLily))'"
+      expect: "^WITNESS WaterLily 1\\.13\\."
+  cli_checks:
+    - git
+    - julia
+    - python

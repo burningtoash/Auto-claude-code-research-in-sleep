@@ -1,0 +1,52 @@
+{
+  "benchmark_id": "B1_fixed_cylinder_Re100",
+  "title": "2D laminar vortex shedding past a fixed circular cylinder at Re = 100",
+  "model_dimension": "2D",
+  "geometry": "cylinder",
+  "reynolds_number": 100.0,
+  "validity_envelope": {
+    "re_min": 47.0,
+    "re_max_2d_laminar": 188.5,
+    "three_d_onset_note": "Mode A 3D instability onset at Re_c = 188.5 +/- 1.0 (Barkley & Henderson, 1996). 2D simulations must not extrapolate past Re = 188.5 as physical 3D predictions."
+  },
+  "reference_values": {
+    "cd_mean": {
+      "value": 1.34,
+      "literature_range": [1.32, 1.36],
+      "max_relative_error": 0.03,
+      "sources": ["sharman2005", "liu1998", "henderson1995"]
+    },
+    "cl_rms": {
+      "value": 0.23,
+      "literature_range": [0.22, 0.24],
+      "max_relative_error": 0.05,
+      "sources": ["sharman2005", "liu1998"]
+    },
+    "strouhal": {
+      "value": 0.165,
+      "literature_range": [0.164, 0.167],
+      "max_relative_error": 0.02,
+      "sources": ["williamson1989", "sharman2005", "liu1998"]
+    },
+    "cl_mean": {
+      "value": 0.0,
+      "max_absolute_error": 0.01,
+      "sources": ["symmetry"]
+    }
+  },
+  "gate_thresholds": {
+    "g1_max_poisson_fail_fraction": 0.01,
+    "g1_max_flux_error": 1e-6,
+    "g2_min_cycles": 20,
+    "g2_max_subwindow_drift": 0.01,
+    "g2_max_st_method_gap": 0.015,
+    "g3_max_mesh_delta_cd": 0.01,
+    "g3_max_mesh_delta_cl_rms": 0.02,
+    "g3_max_mesh_delta_st": 0.01,
+    "g3_max_dt_delta": 0.02,
+    "g3_max_domain_delta": 0.02,
+    "g3_max_tol_delta": 0.02,
+    "max_blockage_ratio": 0.05
+  },
+  "read_only_policy": "Immutable benchmark record. Agents must never relax tolerances or alter reference values to obtain PASS."
+}

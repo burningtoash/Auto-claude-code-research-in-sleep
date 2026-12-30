@@ -177,16 +177,29 @@ def _read_local_tex(p: Path) -> str:
 
 
 def _read_local_pdf(p: Path) -> str:
-    if not shutil.which("pdftotext"):
-        raise MissingDep("pdftotext (poppler) is required to read PDFs")
-    out = subprocess.run(
-        ["pdftotext", "-layout", str(p), "-"],
-        capture_output=True,
-        timeout=120,
-    )
-    if out.returncode != 0:
-        raise SourceError(f"pdftotext failed: {out.stderr.decode(errors='replace')[:200]}")
-    return out.stdout.decode("utf-8", errors="replace")
+    pdftotext_err: str | None = None
+    if shutil.which("pdftotext"):
+        out = subprocess.run(
+            ["pdftotext", "-layout", str(p), "-"],
+            capture_output=True,
+            timeout=120,
+        )
+        if out.returncode == 0:
+            return out.stdout.decode("utf-8", errors="replace")
+        pdftotext_err = out.stderr.decode(errors="replace")[:200]
+    try:
+        import fitz  # PyMuPDF fallback (works natively on Windows & headless Linux)
+    except ImportError:
+        if pdftotext_err is not None:
+            raise SourceError(f"pdftotext failed: {pdftotext_err}")
+        raise MissingDep("pdftotext (poppler) or PyMuPDF (pip install pymupdf) is required to read PDFs")
+    try:
+        with fitz.open(str(p)) as doc:
+            return "\n".join(page.get_text("text") for page in doc)
+    except Exception as exc:
+        if pdftotext_err is not None:
+            raise SourceError(f"pdftotext failed ({pdftotext_err}) and PyMuPDF failed: {exc}")
+        raise SourceError(f"PyMuPDF failed on {p}: {exc}")
 
 
 def _read_arxiv(arxiv_id: str) -> str:
@@ -470,21 +483,144 @@ def _cache_root() -> Path:
     return base / "aris-style-refs"
 
 
+def _build_corpus_profile(corpus_dir: Path) -> tuple[str, dict[str, Any]]:
+    """Aggregate skeleton-only structural style across a folder of exemplar PDFs/TeX files."""
+    files = sorted(
+        p for p in corpus_dir.rglob("*")
+        if p.is_file() and p.suffix.lower() in (".pdf", ".tex")
+    )
+    if not files:
+        raise SourceError(f"No .pdf or .tex exemplar files found under {corpus_dir}")
+
+    per_doc: list[dict[str, Any]] = []
+    heading_freq: dict[str, int] = {}
+    mean_sent_lens: list[float] = []
+    fig_counts: list[int] = []
+    tab_counts: list[int] = []
+    hashes: list[str] = []
+
+    for f in files:
+        kind = "local_pdf" if f.suffix.lower() == ".pdf" else "local_tex"
+        raw = _read_local_pdf(f) if kind == "local_pdf" else _read_local_tex(f)
+        hashes.append(hashlib.sha256(raw.encode("utf-8", errors="replace")).hexdigest())
+        if kind == "local_tex":
+            prose = _strip_tex(raw)
+            sstats = _sentence_stats(prose)
+            secs = [s.strip() for s in SECTION_RE.findall(raw) if s.strip()]
+            n_fig = len(FIG_RE.findall(raw))
+            n_tab = len(TAB_RE.findall(raw))
+        else:
+            sstats = _sentence_stats(raw)
+            secs = [
+                h.strip()
+                for h in re.findall(r"(?m)^(?:\d+(?:\.\d+)?\.?\s+)?([A-Z][A-Za-z0-9 &/\-]{2,48})$", raw)
+                if 1 <= len(h.split()) <= 7
+            ][:20]
+            n_fig = len(set(re.findall(r"(?i)\bFig(?:ure|\.)\s*\d+", raw)))
+            n_tab = len(set(re.findall(r"(?i)\bTable\s*\d+", raw)))
+
+        for h in secs:
+            norm = re.sub(r"\s+", " ", h).strip()
+            heading_freq[norm] = heading_freq.get(norm, 0) + 1
+        if sstats["mean_words"]:
+            mean_sent_lens.append(float(sstats["mean_words"]))
+        fig_counts.append(n_fig)
+        tab_counts.append(n_tab)
+        per_doc.append({
+            "file": f.name,
+            "kind": kind,
+            "sections_detected": len(secs),
+            "figures_est": n_fig,
+            "tables_est": n_tab,
+            "mean_words_per_sentence": sstats["mean_words"],
+        })
+
+    top_headings = sorted(heading_freq.items(), key=lambda kv: (-kv[1], kv[0]))[:20]
+    md = ["# Style Corpus Profile (Multi-Exemplar Skeleton-Only)\n"]
+    md.append("**WRITER-SIDE ONLY. Never pass this profile or corpus contents to reviewers/auditors. Do NOT copy prose.**\n")
+    md.append(f"\n## Corpus coverage\n- Exemplar papers analyzed: {len(per_doc)}")
+    md.append(f"- Figures per paper: median {int(statistics.median(fig_counts))}, min {min(fig_counts)}, max {max(fig_counts)}")
+    md.append(f"- Tables per paper: median {int(statistics.median(tab_counts))}, min {min(tab_counts)}, max {max(tab_counts)}")
+    if mean_sent_lens:
+        md.append(f"- Sentence cadence across corpus: median mean-length {round(statistics.median(mean_sent_lens), 1)} words/sentence")
+
+    md.append("\n## Recurring structural section headings\n")
+    if top_headings:
+        for h, cnt in top_headings:
+            md.append(f"- {h} (appears in {cnt} exemplar(s))")
+    else:
+        md.append("- (no recurring section headings extracted)")
+
+    md.append("\n## Reminder to the writer\n")
+    md.append("- Match recurring section architecture, figure/table density, and sentence cadence.")
+    md.append("- Never copy text, claims, author names, or numerical results from the Style Corpus.\n")
+
+    corpus_sha = hashlib.sha256("".join(sorted(hashes)).encode("utf-8")).hexdigest()
+    meta = {
+        "corpus_dir": str(corpus_dir.resolve()),
+        "paper_count": len(per_doc),
+        "content_sha256": corpus_sha,
+        "papers": per_doc,
+    }
+    return "\n".join(md) + "\n", meta
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(
         description="Extract a skeleton-only style profile from a reference paper "
-                    "for opt-in use by ARIS writer skills via --style-ref.",
+                    "or multi-paper Style Corpus for opt-in use by ARIS writer skills.",
     )
-    ap.add_argument("--source", required=True,
-                    help="Local path, arXiv ID, http(s) URL, or 'arxiv:<id>'. "
-                         "Overleaf URLs are rejected — clone via overleaf-sync first "
-                         "and pass the local clone path instead.")
+    src_group = ap.add_mutually_exclusive_group(required=True)
+    src_group.add_argument("--source", default=None,
+                           help="Local path, arXiv ID, http(s) URL, or 'arxiv:<id>'. "
+                                "Overleaf URLs are rejected — clone via overleaf-sync first "
+                                "and pass the local clone path instead.")
+    src_group.add_argument("--corpus", default=None,
+                           help="Local directory containing multiple exemplar PDF/TeX papers "
+                                "(Style Corpus mode, e.g. 15-16 curated fluid papers).")
     ap.add_argument("--out", default=None,
                     help="Override cache root (default: $ARIS_STYLE_REF_CACHE, "
                          "$XDG_CACHE_HOME/aris-style-refs/, or ~/.cache/aris-style-refs/)")
     ap.add_argument("--force", action="store_true",
                     help="Refetch and overwrite even if cache hit exists.")
     args = ap.parse_args()
+
+    if args.corpus is not None:
+        cdir = Path(args.corpus).expanduser()
+        if not cdir.is_dir():
+            print(f"error: --corpus directory does not exist: {cdir}", file=sys.stderr)
+            return 3
+        digest = hashlib.sha256(f"corpus:{cdir.resolve()}".encode("utf-8")).hexdigest()[:16]
+        cache_root = Path(args.out).expanduser().resolve() if args.out else _cache_root()
+        cache_dir = cache_root / digest
+        manifest_path = cache_dir / "source_manifest.json"
+        profile_path = cache_dir / "style_profile.md"
+        if manifest_path.exists() and profile_path.exists() and not args.force:
+            print(f"# cache hit: {cache_dir}", file=sys.stderr)
+            print(str(cache_dir))
+            return 0
+        try:
+            profile_md, meta = _build_corpus_profile(cdir)
+        except MissingDep as e:
+            print(f"warning: missing optional dependency: {e}", file=sys.stderr)
+            return 2
+        except SourceError as e:
+            print(f"error: corpus could not be resolved: {e}", file=sys.stderr)
+            return 3
+        cache_dir.mkdir(parents=True, exist_ok=True)
+        manifest = {
+            "source_input": str(cdir),
+            "source_type": "style_corpus",
+            "resolved_path": meta["corpus_dir"],
+            "paper_count": meta["paper_count"],
+            "fetched_at": _dt.datetime.now(_dt.timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z"),
+            "content_sha256": meta["content_sha256"],
+            "tool_version": TOOL_VERSION,
+        }
+        manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+        profile_path.write_text(profile_md, encoding="utf-8")
+        print(str(cache_dir))
+        return 0
 
     src = args.source.strip()
     if not src:

@@ -1,0 +1,52 @@
+\documentclass[aip,pof,reprint,amsmath,amssymb]{revtex4-2}
+
+\usepackage{graphicx}
+\usepackage{dcolumn}
+\usepackage{bm}
+\usepackage{booktabs}
+\usepackage{hyperref}
+
+\begin{document}
+
+\title{TITLE PLACEHOLDER: Two-Dimensional Low-Reynolds-Number Flow Past a Bluff Body}
+
+\author{First Author}
+\affiliation{Department of Fluid Mechanics / Ocean Engineering, University}
+\author{Second Author}
+\affiliation{Department of Fluid Mechanics / Ocean Engineering, University}
+
+\date{\today}
+
+\begin{abstract}
+% Concise quantitative abstract tracing every number to validated Production Batch metrics.json.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}
+% Literature context grounded in cfd-lit-review + research-wiki; explicit scientific gap and hypothesis.
+
+\section{Problem Formulation and Numerical Methodology}
+\subsection{Governing Equations and Dimensionless Parameters}
+% Characteristic length strictly equals diameter D; Re = U_inf * D / nu; C_D, C_L, St definitions.
+\subsection{Immersed Boundary Solver and Boundary Conditions}
+% WaterLily v1.13+ BDIM solver, domain dimensions, blockage ratio beta = D/H, exitBC.
+\subsection{Verification and Validation (G0--G5)}
+% Mandatory reporting of mesh/timestep/domain/tolerance independence and Benchmark B1 comparison.
+
+\section{Baseline Flow Dynamics and Unsteady Force Characteristics}
+% Stage 1 physics: baseline wake topology, time-weighted mean/RMS forces, and shedding spectra.
+
+\section{Parametric Evolution and Physical Mechanisms}
+% Stage 2-3 physics: pressure/vorticity fields, energy transfer, vortex-formation mechanisms.
+
+\section{Generalization Envelope and Two-Dimensional Applicability Limits}
+% Explicit discussion of parameter boundaries and 2D laminar ceiling (e.g., Re_c ~ 188.5 for fixed cylinder).
+
+\section{Conclusions}
+% Quantitative findings strictly traced to verified Production Batch artifacts.
+
+\bibliographystyle{aipnum4-2}
+\bibliography{references}
+
+\end{document}

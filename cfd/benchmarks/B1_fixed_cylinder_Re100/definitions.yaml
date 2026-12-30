@@ -1,0 +1,11 @@
+benchmark_id: B1_fixed_cylinder_Re100
+characteristic_length: "D (cylinder diameter, strictly 2 * R; never use radius R)"
+characteristic_velocity: "U_inf (uniform free-stream inflow velocity)"
+reynolds_number: "Re = U_inf * D / nu"
+dimensionless_time: "t_star = t * U_inf / D"
+force_coefficients:
+  cd_total: "Fx_total / (0.5 * rho * U_inf^2 * D)"
+  cl_total: "Fy_total / (0.5 * rho * U_inf^2 * D)"
+  decomposition: "F_total = F_pressure + F_viscous (must hold to machine precision)"
+strouhal_number: "St = f_shed * D / U_inf"
+blockage_ratio: "beta = D / H_domain (must be reported and <= 0.05 for unconfined comparison)"

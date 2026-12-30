@@ -1,6 +1,6 @@
 # ARIS Skills Catalog
 
-Every skill that ships with ARIS, grouped by role. **88 skills** as of the
+Every skill that ships with ARIS, grouped by role. **96 skills** as of the
 latest update; new skills land via PR and get added to the table below.
 
 - Each `Skill` link goes to the canonical `SKILL.md` (the LLM-readable spec).
@@ -181,6 +181,23 @@ Cross-cutting infrastructure used by other skills or run on demand.
 | [`/overleaf-sync`](../skills/overleaf-sync/SKILL.md) | Two-way sync between local paper directory and Overleaf project via Overleaf Git bridge (Premium) — `setup` / `pull` (diff protocol) / `push` (confirmation gate) / `status` | Overleaf Premium + macOS Keychain |
 | [`/feishu-notify`](../skills/feishu-notify/SKILL.md) | Send notifications to Feishu / Lark — push-only (webhook) or interactive (bidirectional) modes. Off by default | Feishu webhook URL |
 | [`/interview-cheatsheet`](../skills/interview-cheatsheet/SKILL.md) | Generate long-form Chinese ML / LLM interview-prep cheat sheets with formulas, code, Q&A, review, and HTML output | Codex MCP, Python |
+
+---
+
+## 🌊 CFD & WaterLily Domain Skills (`cfd-core`)
+
+Deterministic verification, WaterLily execution, fluid-mechanics literature/writing, and headless daily reporting (`cfd-waterlily` branch).
+
+| Skill | Role | Requires |
+|---|---|---|
+| [`/cfd-pipeline`](../skills/cfd-pipeline/SKILL.md) | End-to-end CFD orchestrator (W1 → Human Gate 1 → W1.5 G0–G5 V&V → Human Gate 2 → W2 → W3) | Julia + WaterLily v1.13+, Reviewer backend |
+| [`/cfd-lit-review`](../skills/cfd-lit-review/SKILL.md) | Fluid-mechanics literature review (local PDFs → optional Zotero → OpenAlex / S2 / CrossRef → web) | None |
+| [`/cfd-case-plan`](../skills/cfd-case-plan/SKILL.md) | Falsifiable CFD hypothesis, read-only Benchmark binding, and Case matrix planning (pre-Human Gate 1) | Reviewer backend |
+| [`/cfd-vv-loop`](../skills/cfd-vv-loop/SKILL.md) | W1.5 deterministic WaterLily Physics Template execution, G0–G5 Verification Gates, and Numerical Protocol freeze | Julia + WaterLily v1.13+ |
+| [`/cfd-batch-run`](../skills/cfd-batch-run/SKILL.md) | Fail-closed resumable Production Batch across `local-cpu`, `local-cuda`, `remote-ssh`, and SLURM/PBS clusters | Frozen & approved Numerical Protocol |
+| [`/cfd-review-loop`](../skills/cfd-review-loop/SKILL.md) | W2 physical-mechanism critique and cross-model claim audit without W&B coupling | Reviewer backend |
+| [`/cfd-paper-write`](../skills/cfd-paper-write/SKILL.md) | W3 fluid-mechanics journal LaTeX source (PoF / Elsevier) with multi-exemplar Style Corpus and full audits | Reviewer backend |
+| [`/daily-report`](../skills/daily-report/SKILL.md) | Pure-Python headless strict 1-page 16:9 PDF + PPTX + 3–5 sentence WeChat summary | Python (`reportlab`, `python-pptx`) |
 
 ---
 
